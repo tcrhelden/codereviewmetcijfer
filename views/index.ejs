@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>AI Code Reviewer Upload</title>
+<style>
+body{font-family:sans-serif;margin:40px;}
+input[type=file]{margin-bottom:10px;}
+.review-block{margin-bottom:20px;padding:10px;border:1px solid #ccc;background:#f9f9f9;}
+pre{background:#eee;padding:10px;overflow-x:auto;}
+#dropzone{border:2px dashed #999;padding:40px;text-align:center;margin:20px 0;background:#fafafa;border-radius:8px;cursor:pointer;transition:all 0.3s;}
+#dropzone.dragover{background:#e3f2fd;border-color:#2196F3;}
+#dropzone p{margin:0;color:#666;}
+.upload-form{margin-bottom:30px;padding:20px;background:#fff;border-radius:8px;}
+button{padding:10px 20px;background:#2196F3;color:white;border:none;border-radius:4px;cursor:pointer;font-size:16px;}
+button:hover{background:#1976D2;}
+</style>
+</head>
+<body>
+<h1>Upload codebestanden voor review</h1>
+<div class="upload-form">
+<form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+<div id="dropzone">
+<p>📁 Drag bestanden hier heen of klik om te selecteren</p>
+<input type="file" id="fileInput" name="files" multiple accept=".js,.ts,.py,.java,.cpp,.cs" style="display:none;">
+</div>
+<button type="submit" style="margin-top:15px;">Review bestanden</button>
+</form>
+</div>
+
+<% if(results) { %>
+<h2>Resultaten:</h2>
+<p>JSON rapport: <%= reportPath %></p>
+<% results.forEach(r => { %>
+<div class="review-block">
+<p><strong>Bestand:</strong> <%= r.file %></p>
+<p><strong>Percentage goed:</strong> <%= (typeof r.percent === 'number' ? r.percent.toFixed(1) : 'n.v.t.') %>%</p>
+<p><strong>Cijfer:</strong> <%= (typeof r.grade === 'number' ? r.grade.toFixed(1) : 'n.v.t.') %>/10</p>
+<p><strong>Fixed bestand:</strong> <%= r.fixedFile || "Geen fixed file" %></p>
+<pre><%= r.review %></pre>
+</div>
+<% }) %>
+<% } %>
+
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const uploadForm = document.getElementById('uploadForm');
+
+dropzone.addEventListener('click', () => fileInput.click());
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+  dropzone.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+['dragenter', 'dragover'].forEach(eventName => {
+  dropzone.addEventListener(eventName, () => dropzone.classList.add('dragover'), false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+  dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
+});
+
+dropzone.addEventListener('drop', (e) => {
+  const dt = e.dataTransfer;
+  const files = dt.files;
+  fileInput.files = files;
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length > 0) {
+    uploadForm.submit();
+  }
+});
+</script>
+
+</body>
+</html>
